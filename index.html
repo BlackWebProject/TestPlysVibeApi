@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090b0a">
+<title>Sticksy — API test</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0a;--panel:#111512;--line:#283129;--muted:#91a096;--green:#a4e65b;--white:#f4f7f2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#1b2b18 0,transparent 36%),var(--bg);color:var(--white);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+.wrap{width:min(900px,calc(100% - 30px));margin:0 auto;padding:28px 0 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:54px}.logo{font-size:24px;font-weight:850;letter-spacing:-1.2px}.logo span{color:var(--green)}.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:7px 10px}
+.eyebrow{color:var(--green);font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+h1{font-size:clamp(34px,7vw,60px);line-height:1.03;letter-spacing:-2.7px;margin:12px 0 15px}h1 em{font-style:normal;color:var(--green)}
+.lead{color:#aab4ac;max-width:620px;margin:0 0 30px}
+.panel{background:linear-gradient(145deg,#141a15,#0f120f);border:1px solid var(--line);border-radius:19px;padding:22px;box-shadow:0 24px 80px #0005}
+.field{margin-bottom:20px}label{display:block;font-weight:750;margin-bottom:8px}.hint{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:5px}
+input,textarea{width:100%;border:1px solid #303a31;border-radius:11px;background:#090d0a;color:var(--white);padding:14px;font:14px/1.5 inherit;outline:none}
+input:focus,textarea:focus{border-color:#7eae4b;box-shadow:0 0 0 3px #a4e65b18}
+textarea{min-height:145px;resize:vertical}
+.keyrow{display:flex;gap:8px}.keyrow input{min-width:0}.secondary{min-width:auto;padding:0 14px;background:#202820;color:#dce7dc;border:1px solid #344034}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:15px}
+button{border:0;border-radius:11px;background:var(--green);color:#10150c;font-weight:850;padding:14px 20px;cursor:pointer;font-size:14px;min-height:47px}
+button:disabled{opacity:.55;cursor:wait}.model{font-size:12px;color:var(--muted)}.model strong{color:#e2eadf}
+.status{display:none;margin-top:17px;border:1px solid var(--line);border-radius:11px;padding:13px 15px;color:#d3ded2;font-size:13px;overflow-wrap:anywhere}.status.show{display:block}.status.error{border-color:#693b3b;color:#ffb6b6}
+.result{display:none;margin-top:22px}.result.show{display:block}.result img{display:block;max-width:100%;max-height:680px;object-fit:contain;margin:14px auto 0;border-radius:13px;border:1px solid var(--line);background:#fff;min-height:80px}
+.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:12px}.meta a{color:var(--green);text-decoration:none}
+.foot{margin-top:20px;color:#7f8a82;font-size:12px}.foot a{color:var(--green);text-decoration:none}
+@media(max-width:600px){.wrap{padding-top:20px}header{margin-bottom:42px}.panel{padding:16px}h1{letter-spacing:-1.8px}.controls button{width:100%}.keyrow{flex-direction:column}.keyrow button{min-height:42px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header><div class="logo">stick<span>sy</span></div><div class="tag">PRIVATE API TEST</div></header>
+<div class="eyebrow">Image generation playground</div>
+<h1>Проверяем генерацию<br><em>на реальном API.</em></h1>
+<p class="lead">Вставь временный PlusVibe API-ключ, напиши запрос и запусти генерацию. Ключ используется только в текущей вкладке и не сохраняется сайтом.</p>
+
+<section class="panel">
+  <div class="field">
+    <label for="apiKey">1. PlusVibe API-ключ</label>
+    <div class="keyrow">
+      <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Вставь сюда API-ключ">
+      <button class="secondary" id="toggleKey" type="button">Показать</button>
+    </div>
+    <span class="hint">Не отправляй ключ в переписку и не публикуй этот HTML с заполненным ключом.</span>
+  </div>
+  <div class="field">
+    <label for="prompt">2. Что генерируем?</label>
+    <textarea id="prompt" maxlength="3000" placeholder="Например: лист из 12 отдельных Telegram-стикеров с одним рыжим котом, 12 разных эмоций, единый стиль, сетка 4×3, каждый стикер полностью виден, между стикерами большие промежутки, однотонный светлый фон."></textarea>
+  </div>
+  <div class="controls">
+    <div class="model">Модель: <strong>gpt-image-2-5</strong><br>Формат: 1:1 · Разрешение: 1K</div>
+    <button id="generate" type="button">Сгенерировать изображение ↗</button>
+  </div>
+  <div class="status" id="status" role="status"></div>
+  <div class="result" id="result">
+    <strong>Результат генерации</strong>
+    <img id="output" alt="Результат генерации">
+    <div class="meta"><span id="cost">Стоимость: ожидаем данные API</span><a id="openImage" href="#" target="_blank" rel="noopener">Открыть оригинал ↗</a></div>
+  </div>
+</section>
+<p class="foot">Тестовая версия: один запуск создаёт одно изображение и может списать средства с баланса. Прямой вызов API из HTML зависит от CORS-настроек PlusVibe. Если браузер блокирует запрос, понадобится прокси-сервер. <a href="https://plusvibeapi.ru/docs/media-generation" target="_blank" rel="noopener">Документация API ↗</a></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const button = $("generate");
+const statusBox = $("status");
+const resultBox = $("result");
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function showStatus(message, isError=false) {
+  statusBox.textContent = message;
+  statusBox.className = "status show" + (isError ? " error" : "");
+}
+async function plusVibe(url, key, options={}) {
+  let response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        "Authorization": "Bearer " + key
+      }
+    });
+  } catch (error) {
+    throw new Error("Браузер не смог подключиться к PlusVibe. Возможна блокировка CORS: чистый HTML не может её обойти. Нужен небольшой backend-прокси. Подробность: " + error.message);
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.ok === false) {
+    throw new Error(data.message || data.error || ("PlusVibe вернул HTTP " + response.status));
+  }
+  return {data, response};
+}
+
+$("toggleKey").addEventListener("click", () => {
+  const field = $("apiKey");
+  const visible = field.type === "password";
+  field.type = visible ? "text" : "password";
+  $("toggleKey").textContent = visible ? "Скрыть" : "Показать";
+});
+
+button.addEventListener("click", async () => {
+  const key = $("apiKey").value.trim();
+  const prompt = $("prompt").value.trim();
+  if (!key) return showStatus("Сначала вставь API-ключ в первое поле.", true);
+  if (prompt.length < 5) return showStatus("Напиши описание изображения во втором поле.", true);
+
+  button.disabled = true;
+  button.textContent = "Отправляем запрос…";
+  resultBox.className = "result";
+  $("output").removeAttribute("src");
+  $("cost").textContent = "Стоимость: ожидаем данные API";
+
+  try {
+    showStatus("Отправляем запрос в PlusVibe…");
+    const createdResult = await plusVibe("https://plusvibeapi.ru/api/media/generate", key, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "x-pv-cost": "1"},
+      body: JSON.stringify({
+        model: "gpt-image-2-5",
+        prompt,
+        opts: {aspect_ratio: "1:1", resolution: "1K", mode: "text-to-image"}
+      })
+    });
+
+    const created = createdResult.data;
+    if (!created.jobId) throw new Error("API не вернул jobId. Ответ: " + JSON.stringify(created));
+
+    let finalData = null;
+    for (let i = 0; i < 60; i++) {
+      showStatus("Генерация выполняется… Проверка " + (i + 1) + "/60.");
+      await wait(3000);
+      const result = await plusVibe(
+        "https://plusvibeapi.ru/api/media/jobs/" + encodeURIComponent(created.jobId),
+        key
+      );
+      const data = result.data;
+      if (data.status === "success") { finalData = data; break; }
+      if (["fail", "failed", "error"].includes(data.status)) {
+        throw new Error(data.failMsg || data.errorCode || data.message || "Генерация завершилась ошибкой.");
+      }
+    }
+    if (!finalData) throw new Error("Не дождались результата за 3 минуты. Проверь задачу в кабинете API.");
+
+    const imageUrl = Array.isArray(finalData.resultUrls) ? finalData.resultUrls[0] : null;
+    if (!imageUrl) throw new Error("Задача завершилась, но API не вернул resultUrls. Ответ: " + JSON.stringify(finalData));
+
+    const img = $("output");
+    img.onload = () => showStatus("Готово. Изображение загружено.");
+    img.onerror = () => showStatus("Генерация завершилась, но картинка не загрузилась по ссылке. Нажми «Открыть оригинал» или проверь доступность resultUrl.", true);
+    img.src = imageUrl;
+    $("openImage").href = imageUrl;
+    const cost = finalData.priceRub ?? created.priceRub ?? createdResult.response.headers.get("x-pv-cost-rub");
+    $("cost").textContent = cost !== null && cost !== undefined ? ("Фактическая стоимость: " + cost + " ₽") : "Стоимость: API не вернул сумму";
+    resultBox.className = "result show";
+    showStatus("Изображение сгенерировано. Загружаем его в окно результата…");
+  } catch (error) {
+    showStatus(error.message || String(error), true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Сгенерировать изображение ↗";
+  }
+});
+</script>
+</body>
+</html>
